@@ -2,7 +2,7 @@
 from pymongo.mongo_client import MongoClient
 from pymongo.server_api import ServerApi
 
-uri = "mongodb+srv://lumedrano:Lm103242@tokens.jtip6o9.mongodb.net/?appName=Tokens"
+uri = "{my mongo uri}"
 
 # Create a new client and connect to the server
 client = MongoClient(uri, server_api=ServerApi('1'))
