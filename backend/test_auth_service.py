@@ -1,4 +1,4 @@
-from auth_service import get_user_credentials, revoke_user_credentials
+from backend.auth.auth_service import get_user_credentials, revoke_user_credentials
 
 def test_auth():
     user_email = input("Enter your Google account email: ")
