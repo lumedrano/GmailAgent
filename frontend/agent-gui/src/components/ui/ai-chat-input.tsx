@@ -1,290 +1,14 @@
-// import * as React from "react";
-// import { useState, useEffect, useRef } from "react";
-// import { Lightbulb, Mic, Globe, Paperclip, Send } from "lucide-react";
-// import { AnimatePresence, motion } from "motion/react";
-
-// const PLACEHOLDERS = [
-//   "Hello Luigi, how can I help you?",
-//   "Ask me anything",
-//   "What can I do for you?",
-//   "How can I help you today?",
-// ];
-
-// const AIChatInput = ({ onSend }) => {
-//   const [placeholderIndex, setPlaceholderIndex] = useState(0);
-//   const [showPlaceholder, setShowPlaceholder] = useState(true);
-//   const [isActive, setIsActive] = useState(false);
-//   const [thinkActive, setThinkActive] = useState(false);
-//   const [deepSearchActive, setDeepSearchActive] = useState(false);
-//   const [inputValue, setInputValue] = useState("");
-//   const wrapperRef = useRef(null);
-
-//   useEffect(() => {
-//     if (isActive || inputValue) return;
-
-//     const interval = setInterval(() => {
-//       setShowPlaceholder(false);
-//       setTimeout(() => {
-//         setPlaceholderIndex((prev) => (prev + 1) % PLACEHOLDERS.length);
-//         setShowPlaceholder(true);
-//       }, 400);
-//     }, 3000);
-
-//     return () => clearInterval(interval);
-//   }, [isActive, inputValue]);
-
-//   useEffect(() => {
-//     const handleClickOutside = (event) => {
-//       if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
-//         if (!inputValue) setIsActive(false);
-//       }
-//     };
-
-//     document.addEventListener("mousedown", handleClickOutside);
-//     return () => document.removeEventListener("mousedown", handleClickOutside);
-//   }, [inputValue]);
-
-//   const handleActivate = () => setIsActive(true);
-
-//   const sendMessage = async () => {
-//     if (!inputValue.trim()) return;
-
-//     if (onSend) {
-//       await onSend(inputValue);
-//     }
-
-//     setInputValue("");
-//   };
-
-//   const containerVariants = {
-//     collapsed: {
-//       height: 68,
-//       boxShadow: "0 2px 8px 0 rgba(0,0,0,0.08)",
-//       transition: { type: "spring", stiffness: 120, damping: 18 },
-//     },
-//     expanded: {
-//       height: 128,
-//       boxShadow: "0 8px 32px 0 rgba(0,0,0,0.16)",
-//       transition: { type: "spring", stiffness: 120, damping: 18 },
-//     },
-//   };
-
-//   const placeholderContainerVariants = {
-//     initial: {},
-//     animate: { transition: { staggerChildren: 0.025 } },
-//     exit: { transition: { staggerChildren: 0.015, staggerDirection: -1 } },
-//   };
-
-//   const letterVariants = {
-//     initial: {
-//       opacity: 0,
-//       filter: "blur(12px)",
-//       y: 10,
-//     },
-//     animate: {
-//       opacity: 1,
-//       filter: "blur(0px)",
-//       y: 0,
-//       transition: {
-//         opacity: { duration: 0.25 },
-//         filter: { duration: 0.4 },
-//         y: { type: "spring", stiffness: 80, damping: 20 },
-//       },
-//     },
-//     exit: {
-//       opacity: 0,
-//       filter: "blur(12px)",
-//       y: -10,
-//       transition: {
-//         opacity: { duration: 0.2 },
-//         filter: { duration: 0.3 },
-//         y: { type: "spring", stiffness: 80, damping: 20 },
-//       },
-//     },
-//   };
-
-//   return (
-//     <div className="w-full flex justify-center items-center text-black">
-//       <motion.div
-//         ref={wrapperRef}
-//         className="w-full max-w-3xl"
-//         variants={containerVariants}
-//         animate={isActive || inputValue ? "expanded" : "collapsed"}
-//         initial="collapsed"
-//         style={{ overflow: "hidden", borderRadius: 32, background: "#fff" }}
-//         onClick={handleActivate}
-//       >
-//         <div className="flex flex-col items-stretch w-full h-full">
-//           {/* Input Row */}
-//           <div className="flex items-center gap-2 p-3 rounded-full bg-white max-w-3xl w-full">
-//             <button
-//               className="p-3 rounded-full hover:bg-gray-100 transition"
-//               title="Attach file"
-//               type="button"
-//               tabIndex={-1}
-//             >
-//               <Paperclip size={20} />
-//             </button>
-
-//             {/* Text Input & Placeholder */}
-//             <div className="relative flex-1">
-//               <input
-//                 type="text"
-//                 value={inputValue}
-//                 onChange={(e) => setInputValue(e.target.value)}
-//                 onFocus={handleActivate}
-//                 onKeyDown={(e) => {
-//                   if (e.key === "Enter" && !e.shiftKey) {
-//                     e.preventDefault();
-//                     sendMessage();
-//                   }
-//                 }}
-//                 className="flex-1 border-0 outline-0 rounded-md py-2 text-base bg-transparent w-full font-normal"
-//                 style={{ position: "relative", zIndex: 1 }}
-//               />
-//               <div className="absolute left-0 top-0 w-full h-full pointer-events-none flex items-center px-3 py-2">
-//                 <AnimatePresence mode="wait">
-//                   {showPlaceholder && !isActive && !inputValue && (
-//                     <motion.span
-//                       key={placeholderIndex}
-//                       className="absolute left-0 top-1/2 -translate-y-1/2 text-gray-400 select-none pointer-events-none"
-//                       style={{
-//                         whiteSpace: "nowrap",
-//                         overflow: "hidden",
-//                         textOverflow: "ellipsis",
-//                         zIndex: 0,
-//                       }}
-//                       variants={placeholderContainerVariants}
-//                       initial="initial"
-//                       animate="animate"
-//                       exit="exit"
-//                     >
-//                       {PLACEHOLDERS[placeholderIndex].split("").map((char, i) => (
-//                         <motion.span
-//                           key={i}
-//                           variants={letterVariants}
-//                           style={{ display: "inline-block" }}
-//                         >
-//                           {char === " " ? "\u00A0" : char}
-//                         </motion.span>
-//                       ))}
-//                     </motion.span>
-//                   )}
-//                 </AnimatePresence>
-//               </div>
-//             </div>
-
-//             <button
-//               className="p-3 rounded-full hover:bg-gray-100 transition"
-//               title="Voice input"
-//               type="button"
-//               tabIndex={-1}
-//             >
-//               <Mic size={20} />
-//             </button>
-//             <button
-//               className="flex items-center gap-1 bg-black hover:bg-zinc-700 text-white p-3 rounded-full font-medium justify-center"
-//               title="Send"
-//               type="button"
-//               onClick={sendMessage}
-//             >
-//               <Send size={18} />
-//             </button>
-//           </div>
-
-//           {/* Expanded Controls */}
-//           <motion.div
-//             className="w-full flex justify-start px-4 items-center text-sm"
-//             variants={{
-//               hidden: {
-//                 opacity: 0,
-//                 y: 20,
-//                 pointerEvents: "none",
-//                 transition: { duration: 0.25 },
-//               },
-//               visible: {
-//                 opacity: 1,
-//                 y: 0,
-//                 pointerEvents: "auto",
-//                 transition: { duration: 0.35, delay: 0.08 },
-//               },
-//             }}
-//             initial="hidden"
-//             animate={isActive || inputValue ? "visible" : "hidden"}
-//             style={{ marginTop: 8 }}
-//           >
-//             <div className="flex gap-3 items-center">
-//               <button
-//                 className={`flex items-center gap-1 px-4 py-2 rounded-full transition-all font-medium group ${
-//                   thinkActive
-//                     ? "bg-blue-600/10 outline outline-blue-600/60 text-blue-950"
-//                     : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-//                 }`}
-//                 title="Think"
-//                 type="button"
-//                 onClick={(e) => {
-//                   e.stopPropagation();
-//                   setThinkActive((a) => !a);
-//                 }}
-//               >
-//                 <Lightbulb
-//                   className="group-hover:fill-yellow-300 transition-all"
-//                   size={18}
-//                 />
-//                 Think
-//               </button>
-
-//               <motion.button
-//                 className={`flex items-center px-4 gap-1 py-2 rounded-full transition font-medium whitespace-nowrap overflow-hidden justify-start  ${
-//                   deepSearchActive
-//                     ? "bg-blue-600/10 outline outline-blue-600/60 text-blue-950"
-//                     : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-//                 }`}
-//                 title="Deep Search"
-//                 type="button"
-//                 onClick={(e) => {
-//                   e.stopPropagation();
-//                   setDeepSearchActive((a) => !a);
-//                 }}
-//                 initial={false}
-//                 animate={{
-//                   width: deepSearchActive ? 125 : 36,
-//                   paddingLeft: deepSearchActive ? 8 : 9,
-//                 }}
-//               >
-//                 <div className="flex-1">
-//                   <Globe size={18} />
-//                 </div>
-//                 <motion.span
-//                   className="pb-[2px]"
-//                   initial={false}
-//                   animate={{ opacity: deepSearchActive ? 1 : 0 }}
-//                 >
-//                   Deep Search
-//                 </motion.span>
-//               </motion.button>
-//             </div>
-//           </motion.div>
-//         </div>
-//       </motion.div>
-//     </div>
-//   );
-// };
-
-// export { AIChatInput };
-
-
-
 import * as React from "react";
 import { useState, useEffect, useRef } from "react";
-import { Lightbulb, Mic, Globe, Paperclip, Send } from "lucide-react";
+import { Lightbulb, Mic, Globe, Paperclip, ArrowUp } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 const PLACEHOLDERS = [
-  "Hello Luigi, how can I help you?",
-  "Ask me anything",
-  "What can I do for you?",
-  "How can I help you today?",
+  "Check my emails...",
+  "Create a calendar event...",
+  "Send an email to...",
+  "What's on my calendar?",
+  "Reply to...",
 ];
 
 const AIChatInput = ({ onSend }) => {
@@ -323,112 +47,132 @@ const AIChatInput = ({ onSend }) => {
 
   const sendMessage = async () => {
     if (!inputValue.trim()) return;
-    if (onSend) {
-      await onSend(inputValue, attachment);
-    }
+    if (onSend) await onSend(inputValue, attachment);
     setInputValue("");
     setAttachment(null);
   };
 
   const containerVariants = {
     collapsed: {
-      height: 68,
-      boxShadow: "0 2px 8px 0 rgba(0,0,0,0.08)",
+      height: 58,
+      boxShadow: "0 0 0 1px rgba(99,102,241,0.15), 0 2px 12px rgba(0,0,0,0.3)",
       transition: { type: "spring", stiffness: 120, damping: 18 },
     },
     expanded: {
-      height: 128,
-      boxShadow: "0 8px 32px 0 rgba(0,0,0,0.16)",
+      height: 112,
+      boxShadow: "0 0 0 1px rgba(99,102,241,0.35), 0 8px 32px rgba(99,102,241,0.12)",
       transition: { type: "spring", stiffness: 120, damping: 18 },
     },
   };
 
   const placeholderContainerVariants = {
     initial: {},
-    animate: { transition: { staggerChildren: 0.025 } },
-    exit: { transition: { staggerChildren: 0.015, staggerDirection: -1 } },
+    animate: { transition: { staggerChildren: 0.02 } },
+    exit: { transition: { staggerChildren: 0.01, staggerDirection: -1 } },
   };
 
   const letterVariants = {
-    initial: { opacity: 0, filter: "blur(12px)", y: 10 },
+    initial: { opacity: 0, filter: "blur(8px)", y: 8 },
     animate: {
-      opacity: 1,
-      filter: "blur(0px)",
-      y: 0,
-      transition: {
-        opacity: { duration: 0.25 },
-        filter: { duration: 0.4 },
-        y: { type: "spring", stiffness: 80, damping: 20 },
-      },
+      opacity: 1, filter: "blur(0px)", y: 0,
+      transition: { opacity: { duration: 0.2 }, filter: { duration: 0.3 }, y: { type: "spring", stiffness: 80, damping: 20 } },
     },
     exit: {
-      opacity: 0,
-      filter: "blur(12px)",
-      y: -10,
-      transition: {
-        opacity: { duration: 0.2 },
-        filter: { duration: 0.3 },
-        y: { type: "spring", stiffness: 80, damping: 20 },
-      },
+      opacity: 0, filter: "blur(8px)", y: -8,
+      transition: { opacity: { duration: 0.15 }, filter: { duration: 0.25 }, y: { type: "spring", stiffness: 80, damping: 20 } },
     },
   };
 
+  const hasContent = isActive || inputValue;
+
   return (
-    <div className="w-full flex justify-center items-center text-black">
+    <div style={{ width: "100%", display: "flex", justifyContent: "center" }}>
       <motion.div
         ref={wrapperRef}
-        className="w-full max-w-3xl"
+        style={{
+          width: "100%",
+          overflow: "hidden",
+          borderRadius: 28,
+          background: "rgba(255,255,255,0.04)",
+          backdropFilter: "blur(20px)",
+          cursor: "text",
+        }}
         variants={containerVariants}
-        animate={isActive || inputValue ? "expanded" : "collapsed"}
+        animate={hasContent ? "expanded" : "collapsed"}
         initial="collapsed"
-        style={{ overflow: "hidden", borderRadius: 32, background: "#fff" }}
         onClick={handleActivate}
       >
-        <div className="flex flex-col items-stretch w-full h-full">
-          {/* Input Row */}
-          <div className="flex items-center gap-2 p-3 rounded-full bg-white max-w-3xl w-full">
-            {/* Attachment input */}
-            <label className="p-3 rounded-full hover:bg-gray-100 transition cursor-pointer" title="Attach file">
-              <Paperclip size={20} />
-              <input
-                type="file"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    setAttachment(file);
-                  }
-                }}
-              />
+        <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%" }}>
+
+          {/* ── Input row ── */}
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "4px",
+            padding: "8px 8px 8px 14px",
+          }}>
+
+            {/* Attach */}
+            <label style={{
+              padding: "8px",
+              borderRadius: "50%",
+              cursor: "pointer",
+              color: "#475569",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              transition: "color 0.15s, background 0.15s",
+              flexShrink: 0,
+            }}
+              onMouseEnter={e => { e.currentTarget.style.color = "#94a3b8"; e.currentTarget.style.background = "rgba(255,255,255,0.06)"; }}
+              onMouseLeave={e => { e.currentTarget.style.color = "#475569"; e.currentTarget.style.background = "transparent"; }}
+              title="Attach file"
+            >
+              <Paperclip size={17} />
+              <input type="file" style={{ display: "none" }} onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) setAttachment(file);
+              }} />
             </label>
 
-            {/* Text Input & Placeholder */}
-            <div className="relative flex-1">
+            {/* Text input */}
+            <div style={{ position: "relative", flex: 1 }}>
               <input
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onFocus={handleActivate}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    sendMessage();
-                  }
+                  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
                 }}
-                className="flex-1 border-0 outline-0 rounded-md py-2 text-base bg-transparent w-full font-normal"
-                style={{ position: "relative", zIndex: 1 }}
+                style={{
+                  width: "100%",
+                  border: "none",
+                  outline: "none",
+                  background: "transparent",
+                  color: "#e2e8f0",
+                  fontSize: "14.5px",
+                  fontFamily: "inherit",
+                  padding: "6px 0",
+                  position: "relative",
+                  zIndex: 1,
+                  caretColor: "#a5b4fc",
+                }}
               />
-              <div className="absolute left-0 top-0 w-full h-full pointer-events-none flex items-center px-3 py-2">
+
+              {/* Animated placeholder */}
+              <div style={{
+                position: "absolute", left: 0, top: 0, width: "100%", height: "100%",
+                pointerEvents: "none", display: "flex", alignItems: "center",
+              }}>
                 <AnimatePresence mode="wait">
                   {showPlaceholder && !isActive && !inputValue && (
                     <motion.span
                       key={placeholderIndex}
-                      className="absolute left-0 top-1/2 -translate-y-1/2 text-gray-400 select-none pointer-events-none"
                       style={{
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        zIndex: 0,
+                        position: "absolute", left: 0, top: "50%", transform: "translateY(-50%)",
+                        color: "#334155", fontSize: "14.5px", whiteSpace: "nowrap",
+                        overflow: "hidden", textOverflow: "ellipsis", userSelect: "none",
                       }}
                       variants={placeholderContainerVariants}
                       initial="initial"
@@ -436,11 +180,7 @@ const AIChatInput = ({ onSend }) => {
                       exit="exit"
                     >
                       {PLACEHOLDERS[placeholderIndex].split("").map((char, i) => (
-                        <motion.span
-                          key={i}
-                          variants={letterVariants}
-                          style={{ display: "inline-block" }}
-                        >
+                        <motion.span key={i} variants={letterVariants} style={{ display: "inline-block" }}>
                           {char === " " ? "\u00A0" : char}
                         </motion.span>
                       ))}
@@ -450,117 +190,137 @@ const AIChatInput = ({ onSend }) => {
               </div>
             </div>
 
+            {/* Mic */}
             <button
-              className="p-3 rounded-full hover:bg-gray-100 transition"
-              title="Voice input"
               type="button"
               tabIndex={-1}
+              title="Voice input"
+              style={{
+                padding: "8px", borderRadius: "50%", border: "none",
+                background: "transparent", color: "#475569", cursor: "pointer",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                transition: "color 0.15s, background 0.15s", flexShrink: 0,
+              }}
+              onMouseEnter={e => { e.currentTarget.style.color = "#94a3b8"; e.currentTarget.style.background = "rgba(255,255,255,0.06)"; }}
+              onMouseLeave={e => { e.currentTarget.style.color = "#475569"; e.currentTarget.style.background = "transparent"; }}
             >
-              <Mic size={20} />
+              <Mic size={17} />
             </button>
-            <button
-              className="flex items-center gap-1 bg-black hover:bg-zinc-700 text-white p-3 rounded-full font-medium justify-center"
-              title="Send"
+
+            {/* Send */}
+            <motion.button
               type="button"
+              title="Send"
               onClick={sendMessage}
+              animate={{
+                background: inputValue.trim()
+                  ? "linear-gradient(135deg, #6366f1, #4f46e5)"
+                  : "rgba(255,255,255,0.06)",
+                scale: 1,
+              }}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              style={{
+                padding: "9px",
+                borderRadius: "50%",
+                border: "none",
+                color: inputValue.trim() ? "#fff" : "#334155",
+                cursor: inputValue.trim() ? "pointer" : "default",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+                transition: "color 0.2s",
+                boxShadow: inputValue.trim() ? "0 2px 10px rgba(99,102,241,0.4)" : "none",
+              }}
             >
-              <Send size={18} />
-            </button>
+              <ArrowUp size={17} />
+            </motion.button>
           </div>
 
-          {/* Attachment Preview */}
+          {/* ── Attachment preview ── */}
           {attachment && (
-            <div className="mt-2 px-4 flex items-center max-w-md">
-              <div className="flex items-center bg-gray-100 rounded-full px-3 py-1 text-sm text-gray-700 w-full max-w-full truncate">
-                <span className="truncate" title={attachment.name}>
-                  📎 {attachment.name}
+            <div style={{ padding: "0 14px 6px" }}>
+              <div style={{
+                display: "inline-flex", alignItems: "center", gap: "8px",
+                background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.25)",
+                borderRadius: "20px", padding: "3px 10px 3px 8px",
+                fontSize: "12px", color: "#a5b4fc", maxWidth: "100%",
+              }}>
+                <Paperclip size={12} />
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 200 }}>
+                  {attachment.name}
                 </span>
                 <button
                   onClick={() => setAttachment(null)}
-                  className="ml-3 text-gray-500 hover:text-gray-700 focus:outline-none"
-                  title="Remove attachment"
-                  aria-label="Remove attachment"
-                >
-                  ❌
-                </button>
+                  style={{
+                    background: "none", border: "none", color: "#64748b",
+                    cursor: "pointer", padding: "0 2px", fontSize: "13px", lineHeight: 1,
+                    display: "flex", alignItems: "center",
+                  }}
+                >✕</button>
               </div>
             </div>
           )}
 
-
-          {/* Expanded Controls */}
+          {/* ── Expanded controls ── */}
           <motion.div
-            className="w-full flex justify-start px-4 items-center text-sm"
             variants={{
-              hidden: {
-                opacity: 0,
-                y: 20,
-                pointerEvents: "none",
-                transition: { duration: 0.25 },
-              },
-              visible: {
-                opacity: 1,
-                y: 0,
-                pointerEvents: "auto",
-                transition: { duration: 0.35, delay: 0.08 },
-              },
+              hidden: { opacity: 0, y: 12, pointerEvents: "none", transition: { duration: 0.2 } },
+              visible: { opacity: 1, y: 0, pointerEvents: "auto", transition: { duration: 0.25, delay: 0.06 } },
             }}
             initial="hidden"
-            animate={isActive || inputValue ? "visible" : "hidden"}
-            style={{ marginTop: 8 }}
+            animate={hasContent ? "visible" : "hidden"}
+            style={{ padding: "0 14px 10px", display: "flex", gap: "8px", alignItems: "center" }}
           >
-            <div className="flex gap-3 items-center">
-              <button
-                className={`flex items-center gap-1 px-4 py-2 rounded-full transition-all font-medium group ${
-                  thinkActive
-                    ? "bg-blue-600/10 outline outline-blue-600/60 text-blue-950"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-                title="Think"
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setThinkActive((a) => !a);
-                }}
-              >
-                <Lightbulb
-                  className="group-hover:fill-yellow-300 transition-all"
-                  size={18}
-                />
-                Think
-              </button>
+            {/* Think */}
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setThinkActive(a => !a); }}
+              style={{
+                display: "flex", alignItems: "center", gap: "5px",
+                padding: "4px 12px", borderRadius: "20px", border: "none",
+                background: thinkActive ? "rgba(99,102,241,0.15)" : "rgba(255,255,255,0.05)",
+                color: thinkActive ? "#a5b4fc" : "#475569",
+                fontSize: "12px", fontWeight: 500, cursor: "pointer",
+                outline: thinkActive ? "1px solid rgba(99,102,241,0.35)" : "1px solid rgba(255,255,255,0.08)",
+                fontFamily: "inherit", transition: "all 0.15s",
+              }}
+              onMouseEnter={e => { if (!thinkActive) { e.currentTarget.style.color = "#64748b"; e.currentTarget.style.background = "rgba(255,255,255,0.08)"; }}}
+              onMouseLeave={e => { if (!thinkActive) { e.currentTarget.style.color = "#475569"; e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }}}
+            >
+              <Lightbulb size={13} style={{ color: thinkActive ? "#fbbf24" : "inherit" }} />
+              Think
+            </button>
 
-              <motion.button
-                className={`flex items-center px-4 gap-1 py-2 rounded-full transition font-medium whitespace-nowrap overflow-hidden justify-start ${
-                  deepSearchActive
-                    ? "bg-blue-600/10 outline outline-blue-600/60 text-blue-950"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-                title="Deep Search"
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDeepSearchActive((a) => !a);
-                }}
-                initial={false}
-                animate={{
-                  width: deepSearchActive ? 125 : 36,
-                  paddingLeft: deepSearchActive ? 8 : 9,
-                }}
+            {/* Deep Search */}
+            <motion.button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setDeepSearchActive(a => !a); }}
+              initial={false}
+              animate={{ width: deepSearchActive ? 110 : 32 }}
+              style={{
+                display: "flex", alignItems: "center", gap: "5px",
+                padding: "4px 9px", borderRadius: "20px", border: "none",
+                background: deepSearchActive ? "rgba(99,102,241,0.15)" : "rgba(255,255,255,0.05)",
+                color: deepSearchActive ? "#a5b4fc" : "#475569",
+                fontSize: "12px", fontWeight: 500, cursor: "pointer",
+                outline: deepSearchActive ? "1px solid rgba(99,102,241,0.35)" : "1px solid rgba(255,255,255,0.08)",
+                fontFamily: "inherit", overflow: "hidden", whiteSpace: "nowrap",
+                transition: "background 0.15s, color 0.15s, outline 0.15s",
+                justifyContent: "flex-start",
+              }}
+            >
+              <Globe size={13} style={{ flexShrink: 0 }} />
+              <motion.span
+                animate={{ opacity: deepSearchActive ? 1 : 0 }}
+                style={{ overflow: "hidden" }}
               >
-                <div className="flex-1">
-                  <Globe size={18} />
-                </div>
-                <motion.span
-                  className="pb-[2px]"
-                  initial={false}
-                  animate={{ opacity: deepSearchActive ? 1 : 0 }}
-                >
-                  Deep Search
-                </motion.span>
-              </motion.button>
-            </div>
+                Deep Search
+              </motion.span>
+            </motion.button>
           </motion.div>
+
         </div>
       </motion.div>
     </div>

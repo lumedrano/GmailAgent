@@ -13,7 +13,7 @@ class GmailTools:
     def __init__(self, service):
         self.service = service
 
-    def get_unread_emails(self, max_results: int = 10) -> list[dict]:
+    def get_unread_emails(self, max_results: int = 5) -> list[dict]:
         """
         Fetch unread, non-promotional emails.
 

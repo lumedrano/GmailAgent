@@ -1,7 +1,6 @@
 """
 models.py
 Pydantic state models for the entire pipeline.
-Every agent reads from and writes to these — no more raw dicts flying around.
 """
 
 from __future__ import annotations
@@ -36,33 +35,45 @@ class IntentType(str, Enum):
     CREATE_EVENT = "create_event"
     LIST_EVENTS = "list_events"
     DELETE_EVENT = "delete_event"
+    APPROVE_DRAFT = "approve_draft"     # user says "yes send it" / "looks good"
     UNKNOWN = "unknown"
 
 
 # ─────────────────────────────────────────────
-# Router — interprets raw user message
+# Conversation history
+# ─────────────────────────────────────────────
+
+class ConversationMessage(BaseModel):
+    """A single turn in the conversation history."""
+    role: str           # "user" or "assistant"
+    content: str
+    intent: Optional[str] = None    # what intent was detected for this turn
+
+
+# ─────────────────────────────────────────────
+# Router
 # ─────────────────────────────────────────────
 
 class RouterDecision(BaseModel):
-    """
-    Output of the router agent.
-    Tells the orchestrator which pipeline to run based on user intent.
-    """
     intent: IntentType
-    response_mode: str
+    response_mode: str     # "pipeline" | "direct" | "guardrail"
     confidence: float = Field(ge=0.0, le=1.0)
     extracted_params: dict = Field(default_factory=dict)
     reasoning: str = ""
+    direct_response: Optional[str] = None
 
-    # Extracted fields for direct actions
-    to: Optional[str] = None           # for send_email
-    subject: Optional[str] = None      # for send_email
-    body: Optional[str] = None         # for send_email
-    event_summary: Optional[str] = None   # for create_event
-    event_date: Optional[str] = None      # for create_event
-    event_start: Optional[str] = None     # for create_event
-    event_end: Optional[str] = None       # for create_event
-    direct_response: Optional[str]=None
+    # Extracted fields
+    to: Optional[str] = None
+    subject: Optional[str] = None
+    body: Optional[str] = None
+    event_summary: Optional[str] = None
+    event_date: Optional[str] = None
+    event_start: Optional[str] = None
+    event_end: Optional[str] = None
+
+    # Context references — filled by orchestrator from history
+    referenced_email_id: Optional[str] = None      # which email the user is referring to
+    referenced_email_from: Optional[str] = None    # sender name/address from context
 
 
 # ─────────────────────────────────────────────
@@ -79,7 +90,6 @@ class EmailClassification(BaseModel):
 
 
 class ProcessedEmail(BaseModel):
-    """A raw email enriched with classification and optional draft."""
     id: str
     thread_id: str
     from_address: str = Field(alias="from")
@@ -87,11 +97,27 @@ class ProcessedEmail(BaseModel):
     snippet: str = ""
     body: str = ""
     index: int = 0
-
     classification: Optional[EmailClassification] = None
     draft: Optional[str] = None
 
     model_config = {"populate_by_name": True}
+
+
+# ─────────────────────────────────────────────
+# Draft pending approval
+# ─────────────────────────────────────────────
+
+class PendingDraft(BaseModel):
+    """
+    A draft waiting for user approval before sending.
+    Stored in session so the next message can approve/edit it.
+    """
+    email_id: str
+    thread_id: str
+    to: str
+    subject: str
+    draft: str
+    urgency: str = "medium"
 
 
 # ─────────────────────────────────────────────
@@ -105,25 +131,40 @@ class CalendarProposal(BaseModel):
     proposed_date: Optional[str] = None
     proposed_start: Optional[str] = None
     proposed_end: Optional[str] = None
-    proposed_timezone: str = "America/Chicago"
+    proposed_timezone: Optional[str] = "America/Chicago"
     notes: Optional[str] = None
     conflict: bool = False
     conflict_details: Optional[str] = None
 
 
 # ─────────────────────────────────────────────
-# Pipeline state — single object passed through entire run
+# Session — persisted across requests
+# ─────────────────────────────────────────────
+
+class UserSession(BaseModel):
+    """
+    Persisted per user in MongoDB.
+    Carries conversation history and any pending drafts across requests.
+    """
+    user_email: str
+    history: list[ConversationMessage] = Field(default_factory=list)
+    pending_drafts: list[PendingDraft] = Field(default_factory=list)
+    last_email_context: list[dict] = Field(default_factory=list)  # last fetched emails (id, from, subject)
+
+
+# ─────────────────────────────────────────────
+# Pipeline state — single request run
 # ─────────────────────────────────────────────
 
 class PipelineState(BaseModel):
-    """
-    The full state of one pipeline run.
-    Created by the orchestrator, passed to every agent, returned to the route.
-    Replaces the raw context dict entirely.
-    """
     user_email: str
     user_name: str = ""
-    user_message: str = ""                          # original user message
+    user_message: str = ""
+
+    # Injected from session before pipeline runs
+    history: list[ConversationMessage] = Field(default_factory=list)
+    pending_drafts: list[PendingDraft] = Field(default_factory=list)
+    last_email_context: list[dict] = Field(default_factory=list)
 
     # Router
     router_decision: Optional[RouterDecision] = None
@@ -133,21 +174,22 @@ class PipelineState(BaseModel):
     processed_emails: list[ProcessedEmail] = Field(default_factory=list)
     calendar_proposals: list[CalendarProposal] = Field(default_factory=list)
 
-    # Agent step log — shown as tool status in frontend
+    # New pending drafts generated this run — saved back to session after
+    new_pending_drafts: list[PendingDraft] = Field(default_factory=list)
+
+    # Step log — tool chips in UI
     steps: list[StepLog] = Field(default_factory=list)
 
-    # Final output
+    # Output
     digest: Optional[dict] = None
-    direct_response: Optional[str] = None          # for non-email intents
+    direct_response: Optional[str] = None
 
 
 class StepLog(BaseModel):
-    """Tracks what each agent did — shown as tool status chips in the frontend."""
     agent: str
     action: str
-    status: str = "done"   # "running" | "done" | "error"
+    status: str = "done"
     detail: str = ""
 
 
-# Fix forward reference
 PipelineState.model_rebuild()
